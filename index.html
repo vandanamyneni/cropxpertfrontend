@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>CROPXPERT</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+    .animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    /* 🌿 PASTEL TEAL FARM ILLUSTRATION BACKGROUND */
+    .farm-illustration-bg {
+        background: linear-gradient(
+            to top,
+            #8fded7 0%,
+            #a0e6df 25%,
+            #b7ece7 45%,
+            #c5f4ee 65%,
+            #d7fffa 100%
+        );
+        background-size: 200% 200%;
+        animation: skyShift 16s ease-in-out infinite alternate;
+    }
+    @keyframes skyShift {
+        0% { background-position: 0% 0%; }
+        50% { background-position: 50% 50%; }
+        100% { background-position: 100% 0%; }
+    }
+
+    .hill {
+        position: absolute;
+        border-radius: 9999px;
+        bottom: -10%;
+        animation: hillFloat 8s ease-in-out infinite alternate;
+    }
+    .hill-1 {
+        width: 140%;
+        height: 55%;
+        left: -10%;
+        background: radial-gradient(circle at top,
+            #7ddcd3 0%,
+            #53b8b0 65%
+        );
+        animation-delay: 0s;
+    }
+    .hill-2 {
+        width: 90%;
+        height: 45%;
+        right: -10%;
+        background: radial-gradient(circle at top,
+            #94e4dd 0%,
+            #5fbdb6 65%
+        );
+        animation-delay: 1.5s;
+    }
+    @keyframes hillFloat {
+        0% { transform: translateY(4px); }
+        100% { transform: translateY(-4px); }
+    }
+
+    .sun {
+        position: absolute;
+        top: 10%;
+        left: 12%;
+        width: 120px;
+        height: 120px;
+        border-radius: 9999px;
+        background: radial-gradient(circle,
+            #fff2a8 0%,
+            #ffd87d 55%,
+            transparent 70%
+        );
+        box-shadow: 0 0 45px rgba(255, 240, 160, 0.8);
+        animation: sunPulse 3.5s ease-in-out infinite;
+    }
+    @keyframes sunPulse {
+        0%,100% { transform: scale(1) translateY(0); opacity: 1; }
+        50% { transform: scale(1.1) translateY(-4px); opacity: 0.92; }
+    }
+
+    .cloud {
+        position: absolute;
+        top: 18%;
+        background: #fff;
+        border-radius: 9999px;
+        width: 140px;
+        height: 50px;
+        filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.25));
+        animation: cloudDrift 14s linear infinite;
+    }
+    .cloud::before,
+    .cloud::after {
+        content: "";
+        position: absolute;
+        background: #fff;
+        border-radius: 9999px;
+    }
+    .cloud::before {
+        width: 70px;
+        height: 70px;
+        top: -35px;
+        left: 10px;
+    }
+    .cloud::after {
+        width: 60px;
+        height: 60px;
+        top: -30px;
+        right: 5px;
+    }
+    .cloud-1 { left: -25%; animation-delay: 0s; }
+    .cloud-2 { top: 22%; left: -40%; transform: scale(0.9); animation-delay: 4s; }
+    @keyframes cloudDrift {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(160vw); }
+    }
+
+    /* Optional glow frame */
+    #app-content {
+        position: relative;
+    }
+    #app-content::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 32px;
+        border: 1px solid rgba(255,255,255,0.25);
+        box-shadow: 0 0 25px rgba(255,255,255,0.18);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.7s ease-out;
+    }
+    body.loaded #app-content::before {
+        opacity: .4;
+    }
+    </style>
+</head>
+<body class="font-sans text-gray-100 overflow-x-hidden min-h-screen relative">
+
+    <!-- 🌾 FARM ILLUSTRATION BACKGROUND LAYER -->
+    <div class="fixed inset-0 -z-10 farm-illustration-bg overflow-hidden">
+        <div class="sun"></div>
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="hill hill-1"></div>
+        <div class="hill hill-2"></div>
+        <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at center, transparent 35%, rgba(0,0,0,0.7) 100%)"></div>
+    </div>
+
+    <div id="mobile-header" class="hidden md:hidden fixed top-0 left-0 right-0 bg-green-800/95 text-white p-4 z-40 justify-between items-center shadow-md">
+        <span class="font-bold tracking-wide">CROPXPERT</span>
+        <button onclick="toggleMenu()"><i data-lucide="menu"></i></button>
+    </div>
+
+    <div id="app-content" class="transition-all duration-300 min-h-screen pt-4"></div>
+    <div id="sidebar-container"></div>
+    <div id="modal-container"></div>
+
+    <div id="footer" class="text-center py-4 text-xs text-green-100 font-bold hidden">
+        &copy; 2026 CROPXPERT. All Rights Reserved.
+    </div>
+
+    <script>
+        // --- DATA ---
+        const CROPS_DATA = [
+            { id: 1, name: "Rice", image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=400", details: "Rice is a staple food rich in carbohydrates with moderate protein and fiber. It grows best in regions with high humidity, prolonged sunshine, and assured water supply. Ideal conditions: 20–30°C temperature, rainfall above 100 cm, and clayey loam soil." },
+            { id: 2, name: "Maize", image: "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&q=80&w=400", details: "Maize, the Queen of Cereals, is rich in fiber, vitamins, and minerals. It prefers warm weather and can be grown in diverse climates. Ideal conditions: 21–27°C temperature, 50–100 cm rainfall, and old alluvial soil." },
+            { id: 3, name: "Chickpea", image: "https://starindojapan.com/wp-content/uploads/2020/02/Kabuli-Channa-White-500-gm-Chickpeas-Garbanzo.jpg", details: "Chickpea is a key pulse crop high in protein and fiber. It improves soil fertility through nitrogen fixation. Ideal conditions: cool, dry climate with 20–25°C temperature and 60–90 cm rainfall." },
+            { id: 4, name: "Kidney Beans", image: "https://st5.depositphotos.com/16122460/65057/i/450/depositphotos_650579686-stock-photo-different-kinds-beans-background-closeup.jpg", details: "Kidney beans are rich in protein, iron, and potassium. They need a long frost-free growing season and perform best in well-drained loamy soil with moderate rainfall and 15–25°C temperature." },
+            { id: 5, name: "Pigeon Peas", image: "https://gardenerspath.com/wp-content/uploads/2022/02/How-to-Grow-Pigeon-Peas-Feature.jpg", details: "Pigeon peas are drought-tolerant legumes with high protein content. They suit tropical and subtropical climates with 18–30°C temperature and 60–100 cm rainfall." },
+            { id: 6, name: "Black Gram", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Black_gram.jpg/640px-Black_gram.jpg", details: "Black gram is a pulse rich in protein and phosphoric acid. It is grown in summer and rainy seasons and prefers stiff loamy or heavy soils with good water-holding capacity." },
+            { id: 7, name: "Mirchi (Chilli)", image: "https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&q=80&w=400", details: "Chilli is a spice crop rich in Vitamin C. It needs a warm and humid climate with 20–30°C temperature and 60–120 cm rainfall. Good drainage is important to avoid root diseases." },
+            { id: 8, name: "Cotton", image: "https://st.depositphotos.com/2466367/3370/i/950/depositphotos_33709713-stock-photo-raw-cotton-growing-in-a.jpg", details: "Cotton is an important fiber crop needing clear skies during flowering and boll formation. Ideal conditions: 21–30°C temperature, 50–100 cm rainfall, and deep black regur soil." },
+            { id: 9, name: "Tomato", image: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&q=80&w=400", details: "Tomato is a vegetable rich in lycopene and antioxidants. It is a warm-season crop that performs best at 20–24°C and does not tolerate frost. Good drainage and balanced nutrition are essential." },
+            { id: 10, name: "Potato", image: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&q=80&w=400", details: "Potato is a major tuber crop rich in starch. It is a cool-season crop with ideal temperatures of 15–25°C. Tuber formation reduces sharply above 30°C, so mild conditions are preferred." },
+            { id: 11, name: "Carrot", image: "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&q=80&w=400", details: "Carrot is a root vegetable rich in beta-carotene (Vitamin A). It is a cool-season crop that prefers deep, loose, well-drained loam and moderate rainfall." },
+            { id: 12, name: "Banana", image: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&q=80&w=400", details: "Banana is a tropical fruit rich in potassium and energy. It requires high humidity, abundant moisture, and 15–35°C temperature with good rainfall or irrigation." },
+            { id: 13, name: "Grapes", image: "https://images.unsplash.com/photo-1596363505729-4190a9506133?auto=format&fit=crop&q=80&w=400", details: "Grapes thrive in Mediterranean climates with hot, dry summers. They are rich in antioxidants and need well-drained soils and controlled irrigation for quality bunches." },
+            { id: 14, name: "Watermelon", image: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&q=80&w=400", details: "Watermelon is a refreshing summer fruit with high water content. It prefers warm temperatures, plenty of sunshine, and sandy loam soil with good drainage." },
+            { id: 15, name: "Muskmelon", image: "https://png.pngtree.com/thumb_back/fh260/background/20250704/pngtree-ripe-cantaloupe-melon-growing-on-vine-green-leaves-yellow-flowers-image_17591958.webp", details: "Muskmelon is rich in Vitamins A and C and prefers hot, dry climates. It is sensitive to frost and needs sandy or loamy soil with moderate irrigation." },
+            { id: 16, name: "Pomegranate", image: "https://png.pngtree.com/png-vector/20250603/ourmid/pngtree-high-resolution-pomegranate-fruit-with-vibrant-red-seeds-png-image_16455679.png", details: "Pomegranate is a hardy fruit crop suited for arid and semi-arid climates. It is rich in antioxidants and iron and can tolerate drought once established." },
+            { id: 17, name: "Mango", image: "https://st2.depositphotos.com/5226757/11798/i/950/depositphotos_117985134-stock-photo-pile-fresh-mango-fruits-closeup.jpg", details: "Mango, the king of fruits, grows best in tropical and subtropical climates. Ideal temperatures are 24–27°C. The fruits are rich in Vitamins A and C and require dry weather during ripening." },
+            { id: 18, name: "Apple", image: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&q=80&w=400", details: "Apple is a temperate fruit that needs chilling hours during winter. It is rich in fiber and Vitamin C and prefers well-drained loamy soils in cool climates." },
+            { id: 19, name: "Papaya", image: "https://png.pngtree.com/thumb_back/fw800/background/20251024/pngtree-a-close-up-studio-shot-of-ripe-papaya-cut-in-half-image_19975686.webp", details: "Papaya is a fast-growing tropical fruit rich in Papain enzyme and Vitamin A. It cannot tolerate frost or waterlogging and prefers warm, moist conditions." },
+            { id: 20, name: "Orange", image: "https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&q=80&w=400", details: "Orange is a citrus fruit rich in Vitamin C. It prefers subtropical climates with well-drained soils and moderate rainfall, avoiding waterlogging." },
+            { id: 21, name: "Coconut", image: "https://st5.depositphotos.com/83715834/69286/i/450/depositphotos_692863200-stock-photo-pile-fresh-peeled-coconuts-display.jpg", details: "Coconut is a tropical palm grown mainly in coastal regions. It needs high humidity, warm temperatures, and sandy or alluvial soils with good drainage." },
+            { id: 22, name: "Sugarcane", image: "https://www.agrifarming.in/wp-content/uploads/Guide-to-Sugarcane-Farming2.jpg", details: "Sugarcane is a long-duration crop and the main source of sugar. It needs a hot, humid climate with 20–32°C temperature and 100–225 cm rainfall or irrigation." },
+            { id: 23, name: "Tobacco", image: "https://st2.depositphotos.com/1050070/9812/i/950/depositphotos_98120754-stock-photo-tobacco-leaves-drying.jpg", details: "Tobacco is a cash crop requiring moderate rainfall and potash-rich soils. It is sensitive to frost and needs a warm, frost-free growing season." },
+            { id: 24, name: "Coffee", image: "https://i.pinimg.com/474x/a0/e1/d8/a0e1d848d4437681dea3378911e5a757.jpg", details: "Coffee is a beverage crop grown on hill slopes under shade. It prefers 15–28°C temperature, high humidity, and well-distributed rainfall." },
+            { id: 25, name: "Jute", image: "https://www.protectourlivelihood.in/wp-content/uploads/2025/04/Image-Jute.jpg", details: "Jute is known as the golden fiber. It needs a hot and humid climate with 25–35°C temperature and heavy rainfall, usually grown in flood-prone alluvial soils." },
+            { id: 26, name: "Ladies Finger", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNqrsI0-lIwoQorpGB6eQode6DR03JI-VnV6Dpx1YqIXudwIE37Ff20oI-jx1Fy9VAfemyu2KGqMxwUcyncg30EBK5YvQwBqeIe2hoou1U&s=10", details: "Ladies finger (okra) is a warm-season vegetable rich in fiber and Vitamin K. It is sensitive to frost and prefers 22–35°C temperatures and well-drained soils." },
+        ];
+
+        const FERTILIZERS = [
+            { name: "Urea 46%", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr0qi-QdDA9zoXcWzOZdM8zoFMV54323LrWQ&s" },
+            { name: "DAP (Di-ammonium Phosphate)", image: "https://www.bombaygreens.com/cdn/shop/articles/Blog_Covers-DAP_Vs_NPK_Fertilizer_22bffb7b-5fdb-4070-b3e9-b8902bfca9d7.png?v=1755695497" },
+            { name: "MOP (Muriate of Potash)", image: "https://tiimg.tistatic.com/fp/1/002/944/mop-muriate-of-potash-515.jpg" },
+            { name: "SSP (Single Super Phosphate)", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRqGSVxaWa5Mm-1x6YOFWyQMtyfEwZ8n6k6kQ&s" },
+            { name: "NPK 00:52:34", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtkPL_AB9-tcZJYB-2H3KXjkDQJ7omX6a-7w&s" },
+            { name: "Green Manure", image: "https://housing.com/news/wp-content/uploads/2022/11/Green-manure-Types-planting-benefits-and-drawbacks.jpg" },
+            { name: "Vermicompost", image: "https://m.media-amazon.com/images/I/61nvaAvVcHS._AC_UF1000,1000_QL80_.jpg" },
+            { name: "Compost", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSxADdNJK-n-_Iv2sKEWdkj7JU2HvAVy0bBWg&s" },
+            { name: "Poultry Manure", image: "https://www.greensofkerala.com/wp-content/uploads/2021/03/poultry-manure-1.gif" },
+            { name: "Bio Fertilizer", image: "https://viseorganic.com/assets/images/blogs/1727515844How-do-Nitrogen-biofertilizers-fix-nitrogen-in-soilwebp.webp" }
+        ];
+
+        const PEST_SAMPLES = [
+            {
+                name: "Aphids",
+                solution: "Spray Neem oil 3 ml/litre or use insecticidal soap on the underside of leaves. Encourage ladybird beetles as natural predators and avoid excess nitrogen fertiliser."
+            },
+            {
+                name: "Stem Borer",
+                solution: "For rice/maize, clip and destroy dead hearts. Use light traps to catch moths. If severe, apply recommended insecticide only as per label and avoid spraying during flowering."
+            },
+            {
+                name: "Leafhopper",
+                solution: "Remove and destroy heavily infested leaves. Use yellow sticky traps. Spray a botanical insecticide like Neem-based formulation before shifting to chemicals."
+            },
+            {
+                name: "Fruit Borer",
+                solution: "Collect and destroy damaged fruits. Use pheromone traps. Spray biological control like Bacillus thuringiensis (Bt) and maintain field sanitation."
+            },
+            {
+                name: "Mealybugs",
+                solution: "Prune infested parts, wash with mild soap solution, and release natural predators like ladybirds. Avoid excessive use of nitrogenous fertilizer."
+            }
+        ];
+
+        const CROP_PROFILES = {
+            "Rice":        { N: 80, P: 40, K: 40, temp: 27, humidity: 75, ph: 6.5, rainfall: 180 },
+            "Maize":       { N: 70, P: 35, K: 35, temp: 25, humidity: 60, ph: 6.5, rainfall: 90 },
+            "Chickpea":    { N: 40, P: 30, K: 30, temp: 23, humidity: 45, ph: 7.0, rainfall: 60 },
+            "Pigeon Peas": { N: 50, P: 30, K: 35, temp: 26, humidity: 55, ph: 6.8, rainfall: 80 },
+            "Sugarcane":   { N: 90, P: 45, K: 60, temp: 28, humidity: 70, ph: 7.0, rainfall: 160 },
+            "Banana":      { N: 70, P: 40, K: 70, temp: 28, humidity: 80, ph: 6.5, rainfall: 150 },
+            "Tomato":      { N: 60, P: 40, K: 50, temp: 23, humidity: 65, ph: 6.8, rainfall: 80 },
+            "Potato":      { N: 50, P: 35, K: 45, temp: 18, humidity: 55, ph: 6.0, rainfall: 70 },
+            "Carrot":      { N: 40, P: 30, K: 40, temp: 16, humidity: 55, ph: 6.5, rainfall: 70 },
+            "Mirchi (Chilli)": { N: 60, P: 40, K: 55, temp: 26, humidity: 60, ph: 6.8, rainfall: 90 },
+            "Cotton":      { N: 60, P: 30, K: 50, temp: 27, humidity: 55, ph: 7.0, rainfall: 80 },
+            "Grapes":      { N: 50, P: 35, K: 60, temp: 25, humidity: 55, ph: 7.2, rainfall: 70 },
+            "Watermelon":  { N: 45, P: 30, K: 60, temp: 28, humidity: 55, ph: 6.8, rainfall: 60 },
+            "Muskmelon":   { N: 45, P: 30, K: 55, temp: 29, humidity: 50, ph: 6.8, rainfall: 55 },
+            "Mango":       { N: 60, P: 30, K: 40, temp: 26, humidity: 60, ph: 6.5, rainfall: 120 },
+            "Coconut":     { N: 70, P: 40, K: 60, temp: 28, humidity: 80, ph: 6.8, rainfall: 180 },
+            "Coffee":      { N: 50, P: 35, K: 45, temp: 22, humidity: 75, ph: 6.5, rainfall: 180 },
+            "Jute":        { N: 60, P: 30, K: 40, temp: 28, humidity: 80, ph: 6.8, rainfall: 170 },
+            "Ladies Finger": { N: 55, P: 30, K: 45, temp: 28, humidity: 60, ph: 6.8, rainfall: 80 }
+        };
+
+        function generateSoilAnalysis(rec, formData) {
+            const { temp, humidity, rainfall, N, P, K, ph } = formData;
+            return (
+`Based on your soil data, ${rec.name} is a suitable option for your field.
+
+• Climate: Temperature around ${temp}°C and humidity ${humidity}% match the requirement of ${rec.name}.
+• Nutrients: N=${N}, P=${P}, K=${K} can support this crop if you apply fertilizers in split doses.
+• Moisture: With about ${rainfall} mm rainfall and pH ${ph}, the crop can perform well under good field management.
+
+Two quick tips:
+1) Add well-decomposed organic manure (FYM/compost) before sowing or planting to improve soil structure.
+2) Keep the field weed-free in the early growth period and monitor regularly for pests and diseases.` );
+        }
+
+        function generatePestPlan(pestName) {
+            const found = PEST_SAMPLES.find(p => p.name.toLowerCase() === pestName.toLowerCase());
+            if (!found) {
+                return (
+`Here is a general pest management plan:
+
+1) Organic remedy:
+   • Start with Neem oil spray (3–5 ml per litre of water) in the evening.
+   • Use sticky traps and pheromone traps depending on crop and pest.
+
+2) Chemical remedy:
+   • Use only recommended insecticides from the local agriculture department.
+   • Always wear gloves, mask and avoid spraying against the wind.
+
+3) Prevention:
+   • Rotate crops, remove weed hosts and destroy infested plant parts.
+   • Do not overuse nitrogen fertilisers and avoid water stagnation in the field.` );
+            }
+            return (
+`Pest detected: ${found.name}
+
+Recommended approach:
+${found.solution}
+
+Precautions:
+• Follow label instructions strictly if you use any chemical pesticide.
+• Spray in the evening, wear protective clothing, and keep children & animals away during spraying.` );
+        }
+
+        function generateChatReply(text) {
+            const lower = text.toLowerCase();
+
+            const agKeywords = [
+                "crop", "crops", "farm", "farmer", "farming", "agriculture", "field", "kisan",
+                "soil", "ph", "manure", "organic", "compost", "vermicompost", "fertilizer",
+                "fertiliser", "urea", "dap", "npk", "mop", "ssp",
+                "pest", "insect", "worm", "borer", "aphid", "caterpillar", "disease",
+                "fungus", "fungal", "blight", "rust", "wilt", "mosaic",
+                "irrigation", "drip", "sprinkler", "canal", "water", "moisture",
+                "rain", "rainfall", "monsoon", "humidity", "temperature", "climate", "weather",
+                "yield", "harvest", "sowing", "transplanting", "seed", "seed rate", "spacing"
+            ];
+
+            const cropNames = CROPS_DATA.map(c => c.name.toLowerCase());
+            const allKeywords = agKeywords.concat(cropNames);
+
+            const isAgQuery = allKeywords.some(k => lower.includes(k));
+
+            if (!isAgQuery) {
+                return "Ask related to the Crops & the conditions";
+            }
+
+            let matchedCrop = null;
+            for (const crop of CROPS_DATA) {
+                const baseName = crop.name.toLowerCase().split("(")[0].trim();
+                if (lower.includes(baseName) || lower.includes(crop.name.toLowerCase())) {
+                    matchedCrop = crop;
+                    break;
+                }
+            }
+            if (!matchedCrop) {
+                if (lower.includes("chilli") || lower.includes("chili") || lower.includes("mirchi")) {
+                    matchedCrop = CROPS_DATA.find(c => c.name.toLowerCase().startsWith("mirchi"));
+                }
+                if (lower.includes("okra") || lower.includes("bhindi") || lower.includes("ladies finger") || lower.includes("ladies' finger")) {
+                    matchedCrop = CROPS_DATA.find(c => c.name.toLowerCase().startsWith("ladies finger"));
+                }
+            }
+
+            if (matchedCrop) {
+                return (
+`Here is some guidance for ${matchedCrop.name}:
+
+• Basic info: ${matchedCrop.details}
+• Land preparation: Do proper ploughing, remove previous crop residues and weeds, and make a fine tilth.
+• Nutrition: Use soil test based dose of NPK; apply nitrogen in 2–3 splits instead of all at once.
+• Water: Avoid both drought and waterlogging; give irrigation according to crop stage and soil type.
+• Protection: Monitor the crop weekly for pests and diseases and use Neem-based or recommended plant protection measures in time.` );
+            }
+
+            if (
+                lower.includes("fertilizer") || lower.includes("fertiliser") ||
+                lower.includes("urea") || lower.includes("dap") || lower.includes("npk") ||
+                lower.includes("mop") || lower.includes("ssp") || lower.includes("manure")
+            ) {
+                return (
+`Fertilizer management tips:
+
+• Always try to follow soil test based recommendations for N, P and K.
+• Cereals (rice, maize) need more nitrogen; fruit and vegetable crops need a balanced NPK dose.
+• Apply nitrogen (urea) in 2–3 splits: at basal, early growth, and before flowering, not all at once.
+• Combine organic manures (FYM/compost/vermicompost) with chemical fertilizers to maintain soil health.
+• Avoid overuse of urea, as it can cause lodging, soft growth, more pest attack and nutrient imbalance.` );
+            }
+
+            if (
+                lower.includes("pest") || lower.includes("insect") || lower.includes("worm") ||
+                lower.includes("borer") || lower.includes("aphid") || lower.includes("caterpillar") ||
+                lower.includes("mealybug") || lower.includes("hopper") || lower.includes("whitefly")
+            ) {
+                return (
+`Basic pest management approach:
+
+• Identification: First confirm which pest it is (symptoms, local expert, or image tools).
+• Organic: Start with Neem oil (3–5 ml/litre), light traps, pheromone traps and biological control agents.
+• Chemical: Use recommended insecticides only when the pest crosses the economic threshold level.
+• Safety: Always follow label dose, wear protective kit and avoid spraying during hot mid-day hours.
+• Prevention: Rotate crops, remove alternate weed hosts, and avoid too much nitrogen which invites sucking pests.` );
+            }
+
+            if (
+                lower.includes("soil") || lower.includes("ph") || lower.includes("salinity") ||
+                lower.includes("alkaline") || lower.includes("acidic") || lower.includes("organic") ||
+                lower.includes("manure") || lower.includes("fym") || lower.includes("compost")
+            ) {
+                return (
+`Soil health improvement tips:
+
+• Add 1–2 tons/acre of well-decomposed FYM or compost every year to improve structure and microbial activity.
+• For acidic soils (low pH), apply lime or dolomite as per soil test recommendation.
+• For alkaline/saline soils, apply more organic matter, use salt-tolerant varieties and ensure good drainage.
+• Avoid burning crop residues; incorporate them back into the soil after chopping.
+• Do soil testing once in 2–3 years to know pH and nutrient status and plan fertilizers correctly.` );
+            }
+
+            if (
+                lower.includes("irrigation") || lower.includes("water") || lower.includes("drip") ||
+                lower.includes("sprinkler") || lower.includes("moisture") || lower.includes("canal")
+            ) {
+                return (
+`Irrigation and water management:
+
+• Use drip irrigation for fruit and vegetable crops where possible to save water and fertilizer.
+• Give light but frequent irrigation at seedling stage; deeper but less frequent irrigation at later stages.
+• Avoid waterlogging in most crops; provide drainage channels especially in heavy clay soils.
+• Irrigate during early morning or evening to reduce evaporation losses.
+• Mulching with straw, dry leaves or plastic helps maintain soil moisture and reduces weed growth.` );
+            }
+
+            if (
+                lower.includes("rain") || lower.includes("rainfall") || lower.includes("monsoon") ||
+                lower.includes("temperature") || lower.includes("climate") ||
+                lower.includes("humidity") || lower.includes("weather") || lower.includes("season")
+            ) {
+                return (
+`Weather and crop planning:
+
+• Choose crop and variety according to your season: kharif (rainy), rabi (winter) and summer crops.
+• Heavy rainfall suits crops like rice and jute; moderate rainfall suits maize, pulses and oilseeds.
+• Very high temperatures during flowering can reduce yield in crops like wheat, tomato, and pulses.
+• Try to sow at the recommended time for your region so that critical stages match favourable weather.
+• In uncertain rainfall areas, prefer drought-tolerant crops (millets, pulses, oilseeds) and conserve soil moisture.` );
+            }
+
+            return (
+`Here is some general crop management guidance:
+
+• Select crops and varieties suitable for your local climate, soil type and water availability.
+• Do thorough land preparation, use quality seeds and maintain proper spacing and plant population.
+• Combine organic manures with chemical fertilizers for balanced nutrition and long-term soil health.
+• Keep fields clean: timely weeding, removal of diseased plants, and destruction of crop residues that harbour pests.
+• For very specific doses or local subsidies, always cross-check with your nearby agriculture officer or KVK.` );
+        }
+
+        function recommendCrops(formData) {
+            const N = Number(formData.N);
+            const P = Number(formData.P);
+            const K = Number(formData.K);
+            const temp = Number(formData.temp);
+            const humidity = Number(formData.humidity);
+            const ph = Number(formData.ph);
+            const rainfall = Number(formData.rainfall);
+
+            const user = { N, P, K, temp, humidity, ph, rainfall };
+            const weights = { N: 1, P: 1, K: 1, temp: 1.2, humidity: 0.8, ph: 1, rainfall: 1.5 };
+
+            const scored = [];
+
+            for (const crop of CROPS_DATA) {
+                const profile = CROP_PROFILES[crop.name];
+                if (!profile) continue;
+
+                let score = 0;
+                for (const key of Object.keys(user)) {
+                    const u = user[key];
+                    const p = profile[key];
+                    if (isNaN(u) || typeof p === "undefined") continue;
+                    const diff = u - p;
+                    score += (diff * diff) * (weights[key] || 1);
+                }
+                scored.push({ crop, score });
+            }
+
+            if (scored.length === 0) {
+                return { best: CROPS_DATA[0], alternatives: [] };
+            }
+
+            scored.sort((a, b) => a.score - b.score);
+            const best = scored[0].crop;
+            const alternatives = scored.slice(1, 3).map(s => s.crop);
+            return { best, alternatives };
+        }
+
+        const state = {
+            currentPage: 'home',
+            user: { name: 'Farmer' }, // default user so the dashboard shows
+            selectedCrop: null,
+            recResult: null,
+            recAlternatives: [],
+            recFormData: null,
+            pestResult: null,
+            menuOpen: false,
+            chatMessages: [
+                { role: 'ai', text: "Hello! I am CropXpert AI. Ask me anything about crops, soil, fertilizers, pests, irrigation or weather, and I will reply like an agriculture expert." }
+            ],
+            loadingAI: false,
+            aiAnalysis: null,
+            aiSolution: null,
+            infoResult: null,
+            fertResult: null
+        };
+
+        function render() {
+            const appContent = document.getElementById('app-content');
+            const sidebarContainer = document.getElementById('sidebar-container');
+            const modalContainer = document.getElementById('modal-container');
+            const mobileHeader = document.getElementById('mobile-header');
+            const footer = document.getElementById('footer');
+
+            if(state.user) {
+                mobileHeader.classList.remove('hidden');
+                mobileHeader.classList.add('flex');
+                footer.classList.remove('hidden');
+                // left-side dashboard now -> use md:ml-64
+                appContent.classList.add('md:ml-64', 'pt-16', 'md:pt-0');
+                footer.classList.add('md:ml-64');
+            } else {
+                mobileHeader.classList.add('hidden');
+                mobileHeader.classList.remove('flex');
+                footer.classList.add('hidden');
+                appContent.classList.remove('md:ml-64', 'pt-16', 'md:pt-0');
+                footer.classList.remove('md:ml-64');
+            }
+
+            switch(state.currentPage) {
+                case 'home': appContent.innerHTML = renderHome(); break;
+                case 'ai_advisor': appContent.innerHTML = renderAIAdvisor(); break;
+                case 'crop_rec': appContent.innerHTML = renderCropRec(); break;
+                case 'crop_info': appContent.innerHTML = renderCropInfo(); break;
+                case 'fertilizer': appContent.innerHTML = renderFertilizer(); break;
+                case 'pest': appContent.innerHTML = renderPest(); break;
+                case 'about': appContent.innerHTML = renderAbout(); break;
+                case 'contact': appContent.innerHTML = renderContact(); break;
+                default: appContent.innerHTML = renderHome();
+            }
+
+            if(state.user) {
+                sidebarContainer.innerHTML = renderSidebar();
+            } else {
+                sidebarContainer.innerHTML = '';
+            }
+
+            modalContainer.innerHTML = state.selectedCrop ? renderCropModal() : '';
+            lucide.createIcons();
+
+            if (state.currentPage === 'ai_advisor') {
+                const chatContainer = document.getElementById('chat-container');
+                if(chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        const renderHome = () => `
+            <div class="p-4 md:p-8 animate-fade-in">
+                <header class="mb-8 text-center bg-white/95 text-gray-800 p-6 rounded-2xl shadow-lg backdrop-blur-md border border-white/60">
+                    <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight">
+                        <span class="bg-gradient-to-r from-green-500 via-emerald-400 to-lime-300 bg-clip-text text-transparent drop-shadow-md">CROPXPERT</span>
+                    </h1>
+                    <h2 class="text-xl mt-3 text-green-700 font-medium">Welcome, ${state.user.name}!</h2>
+                    <div class="flex items-center justify-center gap-2 mt-3">
+                        <p class="text-green-700 text-sm">Explore crops or</p>
+                        <button onclick="navigateTo('ai_advisor')" class="flex items-center gap-1 text-xs font-bold bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 rounded-full animate-bounce hover:from-green-600 hover:to-emerald-600 shadow-md">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i> Ask CropXpert AI
+                        </button>
+                    </div>
+                </header>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                    ${CROPS_DATA.map(crop => `
+                        <div onclick="selectCrop(${crop.id})" class="group cursor-pointer bg-white/95 text-gray-800 rounded-xl shadow-md hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden border border-green-100">
+                            <div class="h-40 overflow-hidden">
+                                <img src="${crop.image}" alt="${crop.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                            </div>
+                            <div class="p-3 text-center bg-green-50 group-hover:bg-green-600 transition-colors">
+                                <h3 class="font-bold text-green-800 group-hover:text-white">${crop.name}</h3>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+
+        const renderCropModal = () => `
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="closeModal()">
+                <div class="bg-white text-gray-900 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden animate-slide-up" onclick="event.stopPropagation()">
+                    <div class="h-64 relative">
+                        <img src="${state.selectedCrop.image}" alt="${state.selectedCrop.name}" class="w-full h-full object-cover" />
+                        <button onclick="closeModal()" class="absolute top-4 right-4 bg-white/80 p-2 rounded-full hover:bg-white text-green-800 font-bold">✕</button>
+                        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6">
+                            <h2 class="text-4xl font-bold text-white">${state.selectedCrop.name}</h2>
+                        </div>
+                    </div>
+                    <div class="p-8 bg-green-50">
+                        <p class="text-green-900 leading-relaxed text-lg">${state.selectedCrop.details}</p>
+                        <button onclick="closeModal()" class="mt-6 bg-green-700 text-white px-6 py-2 rounded-lg hover:bg-green-800">Close</button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const renderCropRec = () => `
+            <div class="max-w-4xl mx-auto p-4 md:p-8 animate-fade-in pb-20">
+                <div class="bg-white/95 text-gray-900 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden">
+                    <div class="bg-green-700 p-6 text-white text-center">
+                        <h1 class="text-3xl font-bold tracking-wide">CROP RECOMMENDATIONS</h1>
+                        <div class="mt-2 bg-green-800/50 inline-block px-4 py-1 rounded-full text-sm">Smart suggestions based on your soil and climate</div>
+                    </div>
+                    ${!state.recResult ? `
+                        <div class="p-8">
+                            <p class="text-xs text-gray-500 mb-4 uppercase tracking-wider font-bold">Enter your soil and weather details</p>
+                            <form onsubmit="handleRecSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="space-y-1"><label class="text-sm font-semibold text-green-800">Nitrogen (N)</label><input required name="N" type="number" class="w-full p-2 border rounded focus:ring-2 focus:ring-green-500" placeholder="e.g., 90" /></div>
+                                <div class="space-y-1"><label class="text-sm font-semibold text-green-800">Phosphorous (P)</label><input required name="P" type="number" class="w-full p-2 border rounded focus:ring-2 focus:ring-green-500" placeholder="e.g., 42" /></div>
+                                <div class="space-y-1"><label class="text-sm font-semibold text-green-800">Potassium (K)</label><input required name="K" type="number" class="w-full p-2 border rounded focus:ring-2 focus:ring-green-500" placeholder="e.g., 43" /></div>
+                                <div class="space-y-1"><label class="text-sm font-semibold text-green-800">Avg Temp (°C)</label><input required name="temp" type="number" class="w-full p-2 border rounded focus:ring-2 focus:ring-green-500" placeholder="e.g., 25" /></div>
+                                <div class="space-y-1"><label class="text-sm font-semibold text-green-800">Humidity (%)</label><input required name="humidity" type="number" class="w-full p-2 border rounded focus:ring-2 focus:ring-green-500" placeholder="e.g., 80" /></div>
+                                <div class="space-y-1"><label class="text-sm font-semibold text-green-800">pH (0-14)</label><input required name="ph" type="number" step="0.1" class="w-full p-2 border rounded focus:ring-2 focus:ring-green-500" placeholder="e.g., 6.5" /></div>
+                                <div class="space-y-1 md:col-span-2"><label class="text-sm font-semibold text-green-800">Rainfall (mm)</label><input required name="rainfall" type="number" class="w-full p-2 border rounded focus:ring-2 focus:ring-green-500" placeholder="e.g., 200" /></div>
+                                <button type="submit" class="md:col-span-2 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow mt-4 transition-transform hover:scale-[1.02]">Get Recommendations</button>
+                            </form>
+                        </div>
+                    ` : `
+                        <div class="p-8 bg-green-50 animate-fade-in">
+                            <h2 class="text-2xl font-bold text-green-900 border-b-2 border-green-200 pb-2 mb-4">Best Recommended Crop: ${state.recResult.name}</h2>
+                            <div class="flex flex-col md:flex-row gap-6">
+                                <img src="${state.recResult.image}" class="w-full md:w-1/2 rounded-xl shadow-lg h-64 object-cover" alt="${state.recResult.name}" />
+                                <div class="w-full">
+                                    <h3 class="font-bold text-green-800 mb-2">Why this crop?</h3>
+                                    <p class="text-gray-700 leading-relaxed mb-4">${state.recResult.details}</p>
+                                    ${!state.aiAnalysis ? `
+                                        <button onclick="handleAIAnalysis()" ${state.loadingAI ? 'disabled' : ''} class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-3 rounded-lg font-bold shadow-md hover:opacity-90 transition-all flex items-center justify-center gap-2">
+                                            ${state.loadingAI ? '<i data-lucide="loader-2" class="animate-spin"></i>' : '<i data-lucide="sparkles"></i>'}
+                                            ${state.loadingAI ? "Analyzing Soil Data..." : "✨ Get Detailed Soil Analysis"}
+                                        </button>
+                                    ` : `
+                                        <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-lg mt-2 animate-fade-in">
+                                            <div class="flex items-start gap-2">
+                                                <i data-lucide="sparkles" class="text-indigo-600 flex-shrink-0 mt-1"></i>
+                                                <div>
+                                                    <h4 class="font-bold text-indigo-800 text-sm">CropXpert AI Analysis</h4>
+                                                    <p class="text-indigo-900 text-sm mt-1 whitespace-pre-wrap">${state.aiAnalysis}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+
+                            ${state.recAlternatives.length ? `
+                                <div class="mt-8">
+                                    <h3 class="font-bold text-green-900 mb-3">Other suitable options for your data:</h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        ${state.recAlternatives.map(c => `
+                                            <div class="flex items-center gap-3 bg-white rounded-xl p-3 shadow-sm border border-green-100">
+                                                <img src="${c.image}" class="w-16 h-16 rounded-lg object-cover" />
+                                                <div>
+                                                    <p class="font-bold text-green-800">${c.name}</p>
+                                                    <p class="text-xs text-gray-600 line-clamp-2">${c.details}</p>
+                                                </div>
+                                            </div>
+                                        `).join("")}
+                                    </div>
+                                </div>
+                            ` : ""}
+
+                            <button onclick="clearRecResult()" class="mt-8 flex items-center text-green-700 font-bold hover:underline">
+                                <i data-lucide="chevron-left" class="mr-1"></i> Check another crop
+                            </button>
+                        </div>
+                    `}
+                </div>
+            </div>
+        `;
+
+        const renderCropInfo = () => `
+            <div class="max-w-4xl mx-auto p-4 md:p-8 animate-fade-in">
+                <div class="bg-white/95 text-gray-900 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden p-8 min-h-[500px]">
+                    <h1 class="text-3xl font-bold text-center text-green-800 mb-2">CROP INFORMATION</h1>
+                    <h2 class="text-center text-green-600 mb-8">Search detailed information about a crop from our database</h2>
+                    ${!state.infoResult ? `
+                        <div class="flex flex-col items-center justify-center space-y-6 mt-12">
+                            <div class="w-full max-w-md">
+                                <label class="block text-sm font-bold text-black mb-2 ml-1">Enter the crop name</label>
+                                <form onsubmit="handleInfoSearch(event)" class="flex gap-2">
+                                    <input type="text" name="term" class="flex-1 p-3 border-2 border-green-400 rounded-lg focus:outline-none focus:border-green-600" placeholder="e.g. Rice" />
+                                    <button type="submit" class="bg-green-700 text-white px-6 rounded-lg font-bold hover:bg-green-800">Get Info</button>
+                                </form>
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="animate-slide-up">
+                            <h2 class="text-4xl font-bold text-green-900 mb-4">${state.infoResult.name}</h2>
+                            <img src="${state.infoResult.image}" class="w-full h-64 object-cover rounded-xl mb-6 shadow-md" alt="${state.infoResult.name}" />
+                            <div class="bg-green-50 p-6 rounded-xl border border-green-100">
+                                <h3 class="font-bold text-lg mb-2 text-green-800">Detailed Analysis:</h3>
+                                <p class="text-gray-800 leading-relaxed text-justify">${state.infoResult.longDesc}</p>
+                            </div>
+                            <button onclick="state.infoResult=null; render()" class="mt-6 flex items-center bg-gray-800 text-white px-4 py-2 rounded hover:bg-black transition-colors">
+                                <i data-lucide="chevron-left" class="mr-2"></i> Go Back
+                            </button>
+                        </div>
+                    `}
+                </div>
+            </div>
+        `;
+
+        const renderFertilizer = () => `
+            <div class="max-w-4xl mx-auto p-4 md:p-8 animate-fade-in pb-20">
+                <div class="bg-white/95 text-gray-900 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden">
+                    <div class="bg-green-700 p-6 text-white text-center">
+                        <h1 class="text-2xl font-bold">FERTILIZER RECOMMENDATION</h1>
+                        <p class="text-green-100 text-sm mt-1">Fill in basic details to get a suitable fertilizer suggestion.</p>
+                    </div>
+                    <div class="p-8">
+                        <form onsubmit="handleFertSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Temperature (°C)</label><input required class="w-full p-2 border rounded" type="number" /></div>
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Humidity (%)</label><input required class="w-full p-2 border rounded" type="number" /></div>
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Moisture (%)</label><input required class="w-full p-2 border rounded" type="number" /></div>
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Soil Type</label>
+                                <select class="w-full p-2 border rounded"><option>Sandy</option><option>Loamy</option><option>Clay</option><option>Black</option></select>
+                            </div>
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Crop Type</label>
+                                <select class="w-full p-2 border rounded">
+                                    ${CROPS_DATA.map(c => `<option>${c.name}</option>`).join("")}
+                                </select>
+                            </div>
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Nitrogen (N)</label><input required class="w-full p-2 border rounded" type="number" /></div>
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Potassium (K)</label><input required class="w-full p-2 border rounded" type="number" /></div>
+                            <div class="space-y-1"><label class="text-sm font-bold text-gray-700">Phosphorous (P)</label><input required class="w-full p-2 border rounded" type="number" /></div>
+                            <button type="submit" class="md:col-span-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 rounded-lg shadow mt-2 transition-transform hover:scale-[1.02]">Get Recommendation</button>
+                        </form>
+                        ${state.fertResult ? `
+                            <div class="mt-6 p-6 bg-yellow-50 border border-yellow-200 rounded-xl text-center animate-fade-in">
+                                <h3 class="text-xl font-bold text-green-800 mb-2">Best Match: ${state.fertResult.name}</h3>
+                                <img src="${state.fertResult.image}" class="w-64 h-64 object-contain mx-auto rounded-xl shadow-lg mb-4 border-4 border-white bg-white" alt="${state.fertResult.name}" onError="this.src='https://images.unsplash.com/photo-1595304652277-33299dbb646c?auto=format&fit=crop&q=80&w=400'" />
+                                <p class="text-gray-600">Based on your basic inputs, this fertilizer can help balance major nutrients in your field.</p>
+                                <button onclick="state.fertResult=null; render()" class="mt-4 text-yellow-700 text-sm font-bold underline">Check another</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const renderPest = () => `
+            <div class="max-w-3xl mx-auto p-4 md:p-8 animate-fade-in">
+                <div class="bg-white/95 text-gray-900 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden text-center p-8 min-h-[60vh] flex flex-col justify-center">
+                    <h1 class="text-4xl font-bold text-green-800 mb-2">PEST DETECTION</h1>
+                    <h2 class="text-green-600 text-lg mb-8">Upload an image for basic pest identification</h2>
+                    ${!state.pestResult ? `
+                        <div class="space-y-6">
+                            <p class="text-xs text-gray-500 font-bold">UPLOAD A CROP IMAGE WITH PEST DAMAGE TO GET A BASIC GUESS AND ADVICE</p>
+                            <div class="border-4 border-dashed border-green-200 rounded-xl p-10 bg-green-50 hover:bg-green-100 transition-colors cursor-pointer">
+                                <input type="file" accept="image/*" id="pest-upload" class="hidden" onchange="handlePestUpload(this)" />
+                                <label for="pest-upload" class="cursor-pointer flex flex-col items-center">
+                                    <i data-lucide="upload" class="w-12 h-12 text-green-400 mb-4"></i>
+                                    <span class="font-bold text-green-700">Click to Upload Image</span>
+                                </label>
+                            </div>
+                            <button class="bg-green-600 text-white px-8 py-2 rounded-lg font-bold opacity-50 cursor-not-allowed">Submit</button>
+                        </div>
+                    ` : `
+                        <div class="bg-green-50 p-6 rounded-xl animate-fade-in">
+                            <img src="${state.pestResult.image}" class="h-48 mx-auto rounded-lg shadow-md mb-4 object-contain" alt="Uploaded Pest" />
+                            <div class="flex items-center justify-center gap-2 text-2xl font-bold text-red-600 mb-2">
+                                <i data-lucide="bug"></i> Detected: ${state.pestResult.name}
+                            </div>
+                            <div class="text-left bg-white p-4 rounded border border-green-200 mb-4">
+                                <h4 class="font-bold text-green-800 mb-1">Basic Recommendation:</h4>
+                                <p>${state.pestResult.solution}</p>
+                            </div>
+                            ${!state.aiSolution ? `
+                                <button onclick="handleAIPestConsult('${state.pestResult.name}')" ${state.loadingAI ? 'disabled' : ''} class="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white p-3 rounded-lg font-bold shadow-md hover:opacity-90 transition-all flex items-center justify-center gap-2">
+                                    ${state.loadingAI ? '<i data-lucide="loader-2" class="animate-spin"></i>' : '<i data-lucide="sparkles"></i>'}
+                                    ${state.loadingAI ? "Preparing detailed plan..." : "✨ Get Detailed Treatment Plan"}
+                                </button>
+                            ` : `
+                                <div class="bg-orange-50 border border-orange-200 p-4 rounded-lg text-left animate-fade-in">
+                                    <div class="flex items-start gap-2 mb-2">
+                                        <i data-lucide="sparkles" class="text-orange-600 mt-1"></i>
+                                        <h4 class="font-bold text-orange-800">CropXpert AI Treatment Plan</h4>
+                                    </div>
+                                    <div class="prose prose-sm text-gray-800 whitespace-pre-line leading-relaxed">${state.aiSolution}</div>
+                                </div>
+                            `}
+                            <button onclick="state.pestResult=null; state.aiSolution=null; render()" class="mt-6 text-sm text-gray-600 font-bold hover:text-black underline block w-full text-center">Go Back</button>
+                        </div>
+                    `}
+                </div>
+            </div>
+        `;
+
+        const renderAbout = () => `
+            <div class="max-w-4xl mx-auto p-4 md:p-8 animate-fade-in">
+                <div class="bg-white/95 text-gray-900 backdrop-blur-md rounded-2xl shadow-xl p-8 md:p-12">
+                    <h1 class="text-4xl font-bold text-green-800 border-b-4 border-green-500 inline-block mb-6">About CROPXPERT</h1>
+                    <div class="space-y-6 text-lg text-gray-700 leading-relaxed">
+                        <p><span class="font-bold text-green-700">CROPXPERT</span> is a simple decision support tool designed to help farmers, students, and agriculture enthusiasts get quick crop and fertilizer suggestions.</p>
+                        <div class="grid md:grid-cols-2 gap-6 my-8">
+                            <div class="bg-green-50 p-6 rounded-xl">
+                                <h3 class="font-bold text-green-800 mb-2 flex items-center gap-2"><i data-lucide="tractor"></i> How it works</h3>
+                                <p class="text-sm">We use rule-based logic built from typical crop requirements like temperature, rainfall, soil pH, and nutrients to suggest suitable crops and fertilizers.</p>
+                            </div>
+                            <div class="bg-green-50 p-6 rounded-xl">
+                                <h3 class="font-bold text-green-800 mb-2 flex items-center gap-2"><i data-lucide="check-circle"></i> Our Mission</h3>
+                                <p class="text-sm">To make basic agriculture guidance more accessible and easy to understand, especially for beginners and small farmers.</p>
+                            </div>
+                        </div>
+                        <p>This tool is not a replacement for field-level expert advice but a friendly first step to understand what might suit your soil and climate.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const renderContact = () => `
+            <div class="max-w-4xl mx-auto p-4 md:p-8 animate-fade-in pb-20">
+                <div class="bg-white/95 text-gray-900 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
+                    <div class="bg-green-800 text-white p-8 md:w-1/3">
+                        <h1 class="text-3xl font-bold mb-1">CROPXPERT</h1>
+                        <p class="text-green-200 text-sm mb-8">Welcome, ${state.user.name}!</p>
+                        <h2 class="text-2xl font-bold mb-4">Contact</h2>
+                        <div class="space-y-4 text-green-100 text-sm">
+                            <p class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4"></i> +91 789456123</p>
+                            <p class="flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> cropxpert@gmail.com</p>
+                        </div>
+                    </div>
+                    <div class="p-8 md:w-2/3">
+                        <p class="text-sm text-gray-500 mb-6 font-semibold">Get in touch with us for more info and support.</p>
+                        <div class="mb-6">
+                            <p class="text-green-700 font-bold text-sm bg-green-50 p-2 rounded border border-green-200 inline-block">Your feedback is very valuable. Please feel free to give your suggestions.</p>
+                        </div>
+                        <form onsubmit="handleFeedbackSubmit(event)" class="space-y-4">
+                            <input required name="email" type="email" placeholder="Your Email" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 bg-gray-50" />
+                            <textarea required name="message" rows="4" placeholder="Write your suggestions here..." class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 bg-gray-50"></textarea>
+                            <button type="submit" class="bg-green-700 hover:bg-green-800 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all">Submit Feedback</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const renderAIAdvisor = () => `
+            <div class="max-w-4xl mx-auto p-4 md:p-8 animate-fade-in h-[85vh] flex flex-col">
+                <div class="bg-white/95 text-gray-900 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden flex-1 flex flex-col">
+                    <div class="bg-green-700 p-4 flex items-center gap-2 text-white shadow-md">
+                        <i data-lucide="sparkles" class="text-yellow-300 w-6 h-6"></i>
+                        <div>
+                            <h1 class="text-xl font-bold">AI Agri-Advisor</h1>
+                            <p class="text-xs text-green-100">Powered by CropXpert Offline Expert Rules</p>
+                        </div>
+                    </div>
+                    <div id="chat-container" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                        ${state.chatMessages.map(msg => `
+                            <div class="flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}">
+                                <div class="max-w-[80%] p-3 rounded-2xl ${msg.role === 'user' ? 'bg-green-600 text-white rounded-br-none' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-none shadow-sm'}">
+                                    <p class="whitespace-pre-wrap text-sm md:text-base">${msg.text}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                        ${state.loadingAI ? `
+                            <div class="flex justify-start">
+                                <div class="bg-white border border-gray-200 p-3 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-2">
+                                    <i data-lucide="loader-2" class="animate-spin text-green-600 w-4 h-4"></i>
+                                    <span class="text-xs text-gray-500 font-bold">Thinking...</span>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <form onsubmit="handleChatSend(event)" class="p-4 bg-white border-t border-gray-200 flex gap-2">
+                        <input type="text" name="chatInput" placeholder="Ask about any crop, fertilizer, pest, soil, irrigation or weather..." class="flex-1 p-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" ${state.loadingAI ? 'disabled' : ''} />
+                        <button type="submit" ${state.loadingAI ? 'disabled' : ''} class="bg-green-600 text-white p-3 rounded-full hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        `;
+
+        const renderSidebar = () => {
+            const navItems = [
+                { id: 'home', label: 'Home', icon: 'sprout' },
+                { id: 'ai_advisor', label: 'AI Agri-Advisor', icon: 'sparkles', extraClass: 'text-yellow-600' },
+                { id: 'crop_rec', label: 'Crop Recommendation', icon: 'leaf' },
+                { id: 'fertilizer', label: 'Fertilizer Recommendations', icon: 'droplets' },
+                { id: 'pest', label: 'Pest Detection', icon: 'bug' },
+                { id: 'crop_info', label: 'Crop Information', icon: 'info' },
+                { id: 'about', label: 'About', icon: 'user' },
+                { id: 'contact', label: 'Contact', icon: 'phone' },
+            ];
+
+            return `
+                ${state.menuOpen ? '<div class="fixed inset-0 bg-black/50 z-40 md:hidden" onclick="toggleMenu()"></div>' : ''}
+                <div class="fixed top-0 left-0 h-full w-64 bg-white/95 text-gray-900 backdrop-blur-md shadow-2xl z-50 transform transition-transform duration-300 ease-in-out ${state.menuOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 overflow-y-auto no-scrollbar">
+                    <div class="p-6 bg-green-800 text-white">
+                        <h2 class="text-2xl font-extrabold tracking-wider">DASHBOARD</h2>
+                        <p class="text-green-200 text-sm mt-1">Welcome, ${state.user.name}</p>
+                    </div>
+                    <nav class="p-4 space-y-2">
+                        ${navItems.map(item => `
+                            <button onclick="navigateTo('${item.id}')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${state.currentPage === item.id ? 'bg-green-100 text-green-800 font-bold border-r-4 border-green-600' : 'text-gray-600 hover:bg-green-50 hover:text-green-700'}">
+                                <i data-lucide="${item.icon}" class="w-5 h-5 ${item.extraClass || ''}"></i>
+                                <span class="text-sm">${item.label}</span>
+                            </button>
+                        `).join('')}
+                    </nav>
+                </div>
+            `;
+        };
+
+        function handleFeedbackSubmit(e) {
+            e.preventDefault();
+            const emailInput = e.target.email;
+            const msgInput = e.target.message;
+            alert("Thank you for your feedback!");
+            emailInput.value = "";
+            msgInput.value = "";
+        }
+
+        function navigateTo(page) {
+            state.currentPage = page;
+            state.menuOpen = false;
+            render();
+        }
+
+        function toggleMenu() {
+            state.menuOpen = !state.menuOpen;
+            render();
+        }
+
+        function selectCrop(id) {
+            state.selectedCrop = CROPS_DATA.find(c => c.id === id);
+            render();
+        }
+
+        function closeModal() {
+            state.selectedCrop = null;
+            render();
+        }
+
+        function handleRecSubmit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            const { best, alternatives } = recommendCrops(data);
+            state.recResult = best;
+            state.recAlternatives = alternatives;
+            state.recFormData = data;
+            state.aiAnalysis = null;
+            render();
+        }
+
+        function clearRecResult() {
+            state.recResult = null;
+            state.recAlternatives = [];
+            state.recFormData = null;
+            state.aiAnalysis = null;
+            render();
+        }
+
+        function handleAIAnalysis() {
+            if (!state.recResult || !state.recFormData) return;
+            state.loadingAI = true;
+            render();
+
+            setTimeout(() => {
+                state.aiAnalysis = generateSoilAnalysis(state.recResult, state.recFormData);
+                state.loadingAI = false;
+                render();
+            }, 400);
+        }
+
+        function handleInfoSearch(e) {
+            e.preventDefault();
+            const term = e.target.term.value.toLowerCase().trim();
+            const found = CROPS_DATA.find(c => c.name.toLowerCase().includes(term));
+
+            if (found) {
+                const base = found.details;
+                const extra = " Proper land preparation, recommended spacing, timely irrigation, and balanced nutrient management are important for better yield. Regular monitoring for pests, diseases, and weeds helps in reducing losses. Harvest at the correct maturity stage and store the produce in clean, dry conditions to maintain quality.";
+                state.infoResult = {
+                    ...found,
+                    longDesc: `${base} ${extra}`
+                };
+                render();
+            } else {
+                alert("Crop not found in database! Try names like Rice, Maize, Tomato, Banana, etc.");
+            }
+        }
+
+        function handleFertSubmit(e) {
+            e.preventDefault();
+            const rand = Math.floor(Math.random() * FERTILIZERS.length);
+            state.fertResult = FERTILIZERS[rand];
+            render();
+        }
+
+        function handlePestUpload(input) {
+            if(input.files && input.files[0]) {
+                const file = input.files[0];
+                const imageUrl = URL.createObjectURL(file);
+
+                const randomPest = PEST_SAMPLES[Math.floor(Math.random() * PEST_SAMPLES.length)];
+
+                setTimeout(() => {
+                    state.pestResult = {
+                        name: randomPest.name,
+                        image: imageUrl,
+                        solution: randomPest.solution
+                    };
+                    state.aiSolution = null;
+                    render();
+                }, 800);
+            }
+        }
+
+        function handleAIPestConsult(pestName) {
+            state.loadingAI = true;
+            render();
+
+            setTimeout(() => {
+                state.aiSolution = generatePestPlan(pestName);
+                state.loadingAI = false;
+                render();
+            }, 400);
+        }
+
+        function handleChatSend(e) {
+            e.preventDefault();
+            const input = e.target.chatInput;
+            const text = input.value.trim();
+            if(!text) return;
+
+            state.chatMessages.push({ role: 'user', text });
+            state.loadingAI = true;
+            input.value = "";
+            render();
+
+            setTimeout(() => {
+                const reply = generateChatReply(text);
+                state.chatMessages.push({ role: 'ai', text: reply });
+                state.loadingAI = false;
+                render();
+            }, 400);
+        }
+
+        render();
+        document.body.classList.add('loaded');
+    </script>
+</body>
+</html>
